@@ -40,14 +40,15 @@ def test_cross_room_isolation() -> None:
                     "payload": {
                         "room": "b",
                         "user": "Guest-0002",
-                        "content": "probe-after-a",
+                        "content": "cross-room-non-delivery-probe",
                         "client_msg_id": "x1b",
                     },
                 }
             )
-            probe_b = wb.receive_json()
-            assert probe_b["type"] == "new_message"
-            assert probe_b["payload"]["content"] == "probe-after-a"
+            peer_after_a = wb.receive_json()
+            assert peer_after_a["type"] == "new_message"
+            assert peer_after_a["payload"]["content"] == "cross-room-non-delivery-probe"
+            assert peer_after_a["payload"]["content"] != "from-a"
             wb.send_json(
                 {
                     "type": "send_message",

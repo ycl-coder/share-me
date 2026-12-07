@@ -16,3 +16,7 @@ class RateLimiter:
             return False
         bucket.append(now_seconds)
         return True
+
+    def evict(self, key: str) -> None:
+        """Remove rate-limit state for a disconnected connection key."""
+        self._events.pop(key, None)

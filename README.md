@@ -2,6 +2,16 @@
 
 Browser-based public chatroom built with FastAPI and WebSocket.
 
+## Module Overview
+
+- `app/main.py` — HTTP routes, WebSocket endpoint, and room-scoped broadcast.
+- `app/room_manager.py` — Tracks members per room and connection lifecycle.
+- `app/message_store.py` — In-memory per-room history capped at 50 messages.
+- `app/filter.py` — Case-insensitive sensitive word rejection.
+- `app/rate_limit.py` — Per-connection send throttling (3 events per second).
+- `app/models.py` — Chat message schema, room validation, guest naming.
+- `static/` — Browser UI (`index.html`, `chat.js`, `style.css`).
+
 ## Requirements
 
 - Python 3.11+

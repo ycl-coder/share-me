@@ -26,7 +26,10 @@ function connectRoom() {
   if (socket) {
     socket.close();
   }
-  socket = new WebSocket(`ws://${window.location.host}/ws?room=${encodeURIComponent(room)}&user=guest`);
+  const wsScheme = window.location.protocol === "https:" ? "wss" : "ws";
+  socket = new WebSocket(
+    `${wsScheme}://${window.location.host}/ws?room=${encodeURIComponent(room)}&user=guest`
+  );
   socket.onopen = () => {
     statusText.textContent = `Connected: ${room}`;
   };
@@ -50,6 +53,18 @@ function connectRoom() {
     }
     if (data.type === "message_rejected") {
       appendLine(`[system] rejected: ${data.payload.reason}`);
+      return;
+    }
+    if (data.type === "error") {
+      appendLine(`[system] error: ${data.payload.reason}`);
+      return;
+    }
+    if (data.type === "user_joined") {
+      appendLine(`[system] ${data.payload.user} joined`);
+      return;
+    }
+    if (data.type === "user_left") {
+      appendLine(`[system] ${data.payload.user} left`);
     }
   };
   socket.onclose = () => {
