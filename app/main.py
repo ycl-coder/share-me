@@ -13,6 +13,10 @@ from app.models import ChatMessage, now_iso, normalize_guest_name, validate_room
 from app.rate_limit import RateLimiter
 from app.room_manager import RoomManager
 
+_MESSAGE_CONTENT_MIN_LEN = 1
+_MESSAGE_CONTENT_MAX_LEN = 500
+_HISTORY_LIMIT = 50
+
 
 def create_app() -> FastAPI:
     app = FastAPI(title="Public Chatroom")
@@ -20,7 +24,7 @@ def create_app() -> FastAPI:
     app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
     room_manager = RoomManager()
-    store = MessageStore(limit=50)
+    store = MessageStore(limit=_HISTORY_LIMIT)
     text_filter = SensitiveWordFilter({"badword"})
     limiter = RateLimiter(max_events=3, window_seconds=1.0)
     sockets: dict[str, WebSocket] = {}
@@ -89,7 +93,12 @@ def create_app() -> FastAPI:
                     continue
                 payload = event.get("payload", {})
                 content = str(payload.get("content", "")).strip()
-                if not (1 <= len(content) <= 500):
+                content_len = len(content)
+                if not (
+                    _MESSAGE_CONTENT_MIN_LEN
+                    <= content_len
+                    <= _MESSAGE_CONTENT_MAX_LEN
+                ):
                     await websocket.send_json(
                         {
                             "type": "message_rejected",
