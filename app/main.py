@@ -77,6 +77,11 @@ def create_app() -> FastAPI:
                 },
             }
         )
+        await broadcast(
+            room,
+            {"type": "user_joined", "payload": {"room": room, "user": guest}},
+            skip_conn=conn_id,
+        )
         try:
             while True:
                 event = await websocket.receive_json()
