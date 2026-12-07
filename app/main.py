@@ -12,7 +12,7 @@ def create_app() -> FastAPI:
 
     @app.get("/")
     def index() -> FileResponse:
-        return FileResponse(static_dir / "index.html")
+        return FileResponse(static_dir / "index.html", media_type="text/html")
 
     @app.get("/healthz")
     def healthz() -> dict[str, str]:
