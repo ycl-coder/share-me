@@ -1,3 +1,28 @@
 body {
+  margin: 0;
   font-family: Arial, sans-serif;
+  background: #f6f7f9;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  min-height: 100vh;
+}
+
+.panel {
+  padding: 16px;
+}
+
+#message-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px;
+  height: calc(100vh - 120px);
+  overflow-y: auto;
+}
+
+.composer {
+  display: flex;
+  gap: 8px;
 }

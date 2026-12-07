@@ -7,9 +7,20 @@
     <link rel="stylesheet" href="/static/style.css" />
   </head>
   <body>
-    <main>
-      <h1>Public Chatroom</h1>
-      <p>Frontend scaffold is ready.</p>
+    <main class="layout">
+      <aside class="panel">
+        <h2>Room</h2>
+        <input id="room-name" placeholder="room name" />
+        <button id="join-button">Join</button>
+        <p id="status-text">Disconnected</p>
+      </aside>
+      <section class="panel">
+        <ul id="message-list"></ul>
+        <div class="composer">
+          <input id="message-input" placeholder="message" maxlength="500" />
+          <button id="send-button">Send</button>
+        </div>
+      </section>
     </main>
     <script src="/static/chat.js"></script>
   </body>
