@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
 from app.main import create_app
-from tests.ws_helpers import drain_join_handshake
+from tests.ws_helpers import drain_join_handshake, drain_peer_join_notices
 
 
 def test_ws_join_and_history() -> None:
@@ -9,9 +9,13 @@ def test_ws_join_and_history() -> None:
     with client.websocket_connect("/ws?room=lobby&user=Guest-0001") as ws:
         join_ack = ws.receive_json()
         history = ws.receive_json()
+        presence = ws.receive_json()
     assert join_ack["type"] == "join_ack"
+    assert join_ack["payload"]["presence"]["online_count"] == 1
     assert history["type"] == "history"
     assert history["payload"]["messages"] == []
+    assert presence["type"] == "presence"
+    assert presence["payload"]["online_count"] == 1
 
 
 def test_ws_invalid_room_returns_error() -> None:
@@ -28,8 +32,7 @@ def test_ws_new_message_broadcast_to_peer_in_same_room() -> None:
         drain_join_handshake(ws1)
         with client.websocket_connect("/ws?room=lobby&user=Guest-0002") as ws2:
             drain_join_handshake(ws2)
-            joined = ws1.receive_json()
-            assert joined["type"] == "user_joined"
+            drain_peer_join_notices(ws1)
             ws1.send_json(
                 {
                     "type": "send_message",
@@ -90,8 +93,7 @@ def test_sensitive_word_is_rejected_for_sender_only() -> None:
         drain_join_handshake(ws1)
         with client.websocket_connect("/ws?room=lobby&user=Guest-0002") as ws2:
             drain_join_handshake(ws2)
-            joined = ws1.receive_json()
-            assert joined["type"] == "user_joined"
+            drain_peer_join_notices(ws1)
             ws1.send_json(
                 {
                     "type": "send_message",

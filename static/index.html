@@ -1,27 +1,71 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Public Chatroom</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="/static/style.css" />
   </head>
   <body>
-    <main class="layout">
-      <aside class="panel">
-        <h2>Room</h2>
-        <input id="room-name" placeholder="room name" />
-        <button id="join-button">Join</button>
-        <p id="status-text">Disconnected</p>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <header class="brand">
+          <p class="brand-mark">Share Me</p>
+          <h1>Public Chatroom</h1>
+          <p class="brand-copy">匿名进入公开房间，实时聊天。</p>
+        </header>
+
+        <section class="join-box" aria-label="加入房间">
+          <label for="room-name">房间名</label>
+          <div class="join-row">
+            <input id="room-name" placeholder="例如 lobby" maxlength="30" />
+            <button id="join-button" type="button">加入</button>
+          </div>
+          <p id="status-text" class="status-text">未连接</p>
+        </section>
+
+        <section class="rooms-panel" aria-label="活跃房间">
+          <div class="panel-head">
+            <h2>活跃房间</h2>
+            <span id="room-total" class="chip">0</span>
+          </div>
+          <ul id="room-list" class="room-list"></ul>
+          <p id="room-empty" class="empty-hint">暂无在线房间，创建一个吧。</p>
+        </section>
       </aside>
-      <section class="panel">
-        <ul id="message-list"></ul>
+
+      <section class="chat-stage">
+        <header class="chat-top">
+          <div>
+            <p class="eyebrow">当前房间</p>
+            <h2 id="active-room-title">未加入</h2>
+          </div>
+          <div class="online-box">
+            <span id="online-count" class="online-count">0</span>
+            <span>在线</span>
+          </div>
+        </header>
+
+        <div class="chat-body">
+          <ul id="message-list" class="message-list"></ul>
+          <aside class="members-panel" aria-label="在线成员">
+            <h3>在线成员</h3>
+            <ul id="member-list" class="member-list"></ul>
+          </aside>
+        </div>
+
         <div class="composer">
-          <input id="message-input" placeholder="message" maxlength="500" />
-          <button id="send-button">Send</button>
+          <input id="message-input" placeholder="输入消息，Enter 发送" maxlength="500" />
+          <button id="send-button" type="button">发送</button>
         </div>
       </section>
-    </main>
+    </div>
     <script src="/static/chat.js"></script>
   </body>
 </html>

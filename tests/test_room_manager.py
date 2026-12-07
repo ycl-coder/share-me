@@ -71,3 +71,24 @@ def test_room_manager_leave_returns_remaining_members() -> None:
     assert remaining == ["Guest-0002"]
     assert sorted(manager.members("lobby")) == ["Guest-0002"]
     assert manager.active_rooms() == ["lobby"]
+
+
+def test_room_manager_summaries_and_presence() -> None:
+    manager = RoomManager()
+    manager.join("lobby", "Guest-0001", "c1")
+    manager.join("office", "Guest-0002", "c2")
+    summaries = manager.summaries()
+    assert summaries == [
+        {
+            "name": "lobby",
+            "online_count": 1,
+            "members": ["Guest-0001"],
+        },
+        {
+            "name": "office",
+            "online_count": 1,
+            "members": ["Guest-0002"],
+        },
+    ]
+    assert manager.presence("lobby")["online_count"] == 1
+    assert manager.online_count("office") == 1

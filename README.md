@@ -41,7 +41,8 @@ pytest -v
 ## Protocol Summary
 
 - Client sends `send_message` with `type` and `payload`.
-- Server emits `join_ack`, `history`, `new_message`, `message_rejected`, `error`.
+- Server emits `join_ack`, `history`, `new_message`, `presence`, `user_joined`, `user_left`, `message_rejected`, `error`.
+- HTTP `GET /api/rooms` returns active rooms with online counts and members.
 
 ## Known Limitations
 

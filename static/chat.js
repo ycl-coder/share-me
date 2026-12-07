@@ -4,25 +4,98 @@ const joinButton = document.getElementById("join-button");
 const messageList = document.getElementById("message-list");
 const messageInput = document.getElementById("message-input");
 const sendButton = document.getElementById("send-button");
+const roomList = document.getElementById("room-list");
+const roomEmpty = document.getElementById("room-empty");
+const roomTotal = document.getElementById("room-total");
+const memberList = document.getElementById("member-list");
+const onlineCount = document.getElementById("online-count");
+const activeRoomTitle = document.getElementById("active-room-title");
 
 let socket = null;
 let activeRoom = "";
 let activeUser = "";
 
-function appendLine(text) {
+function appendLine(text, className = "") {
   const li = document.createElement("li");
+  if (className) {
+    li.className = className;
+  }
   li.textContent = text;
   messageList.appendChild(li);
   messageList.scrollTop = messageList.scrollHeight;
 }
 
+function appendChatMessage(user, content) {
+  const li = document.createElement("li");
+  const who = document.createElement("span");
+  who.className = "who";
+  who.textContent = user;
+  const body = document.createElement("span");
+  body.textContent = content;
+  li.appendChild(who);
+  li.appendChild(body);
+  messageList.appendChild(li);
+  messageList.scrollTop = messageList.scrollHeight;
+}
+
+function renderPresence(presence) {
+  if (!presence) {
+    return;
+  }
+  onlineCount.textContent = String(presence.online_count || 0);
+  memberList.innerHTML = "";
+  for (const member of presence.members || []) {
+    const li = document.createElement("li");
+    li.textContent = member;
+    memberList.appendChild(li);
+  }
+}
+
+function renderRooms(rooms) {
+  roomList.innerHTML = "";
+  roomTotal.textContent = String(rooms.length);
+  roomEmpty.hidden = rooms.length > 0;
+  for (const room of rooms) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "room-item" + (room.name === activeRoom ? " active" : "");
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = room.name;
+    const meta = document.createElement("span");
+    meta.className = "meta";
+    meta.textContent = `${room.online_count} 在线`;
+    button.appendChild(name);
+    button.appendChild(meta);
+    button.addEventListener("click", () => {
+      roomNameInput.value = room.name;
+      connectRoom();
+    });
+    roomList.appendChild(button);
+  }
+}
+
+async function refreshRooms() {
+  try {
+    const response = await fetch("/api/rooms");
+    if (!response.ok) {
+      return;
+    }
+    const data = await response.json();
+    renderRooms(data.rooms || []);
+  } catch (_err) {
+    // Keep last known room list on transient network errors.
+  }
+}
+
 function connectRoom() {
   const room = roomNameInput.value.trim();
   if (!room) {
-    statusText.textContent = "Room name required";
+    statusText.textContent = "请先填写房间名";
     return;
   }
   activeRoom = room;
+  activeRoomTitle.textContent = room;
   if (socket) {
     socket.close();
   }
@@ -31,45 +104,69 @@ function connectRoom() {
     `${wsScheme}://${window.location.host}/ws?room=${encodeURIComponent(room)}&user=guest`
   );
   socket.onopen = () => {
-    statusText.textContent = `Connected: ${room}`;
+    statusText.textContent = `已连接 · ${room}`;
+    refreshRooms();
   };
   socket.onmessage = (evt) => {
-    const data = JSON.parse(evt.data);
-    if (data.type === "join_ack") {
-      activeUser = data.payload.user;
-      appendLine(`[system] you are ${activeUser}`);
+    let data;
+    try {
+      data = JSON.parse(evt.data);
+    } catch (_err) {
       return;
     }
-    if (data.type === "history") {
-      messageList.innerHTML = "";
-      for (const msg of data.payload.messages) {
-        appendLine(`${msg.user}: ${msg.content}`);
-      }
-      return;
-    }
-    if (data.type === "new_message") {
-      appendLine(`${data.payload.user}: ${data.payload.content}`);
-      return;
-    }
-    if (data.type === "message_rejected") {
-      appendLine(`[system] rejected: ${data.payload.reason}`);
-      return;
-    }
-    if (data.type === "error") {
-      appendLine(`[system] error: ${data.payload.reason}`);
-      return;
-    }
-    if (data.type === "user_joined") {
-      appendLine(`[system] ${data.payload.user} joined`);
-      return;
-    }
-    if (data.type === "user_left") {
-      appendLine(`[system] ${data.payload.user} left`);
-    }
+    handleSocketEvent(data);
   };
   socket.onclose = () => {
-    statusText.textContent = "Disconnected";
+    statusText.textContent = "未连接";
+    if (activeRoomTitle.textContent === room) {
+      onlineCount.textContent = "0";
+      memberList.innerHTML = "";
+    }
+    refreshRooms();
   };
+}
+
+function handleSocketEvent(data) {
+  if (data.type === "join_ack") {
+    activeUser = data.payload.user;
+    appendLine(`你是 ${activeUser}`, "system");
+    renderPresence(data.payload.presence);
+    refreshRooms();
+    return;
+  }
+  if (data.type === "history") {
+    messageList.innerHTML = "";
+    for (const msg of data.payload.messages) {
+      appendChatMessage(msg.user, msg.content);
+    }
+    return;
+  }
+  if (data.type === "new_message") {
+    appendChatMessage(data.payload.user, data.payload.content);
+    return;
+  }
+  if (data.type === "message_rejected") {
+    appendLine(`消息被拒绝：${data.payload.reason}`, "rejected");
+    return;
+  }
+  if (data.type === "error") {
+    appendLine(`错误：${data.payload.reason}`, "error");
+    return;
+  }
+  if (data.type === "user_joined") {
+    appendLine(`${data.payload.user} 加入了房间`, "system");
+    refreshRooms();
+    return;
+  }
+  if (data.type === "user_left") {
+    appendLine(`${data.payload.user} 离开了房间`, "system");
+    refreshRooms();
+    return;
+  }
+  if (data.type === "presence") {
+    renderPresence(data.payload);
+    refreshRooms();
+  }
 }
 
 function sendMessage() {
@@ -97,3 +194,11 @@ messageInput.addEventListener("keydown", (evt) => {
     sendMessage();
   }
 });
+roomNameInput.addEventListener("keydown", (evt) => {
+  if (evt.key === "Enter") {
+    connectRoom();
+  }
+});
+
+refreshRooms();
+setInterval(refreshRooms, 3000);

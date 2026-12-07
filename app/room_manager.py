@@ -20,5 +20,29 @@ class RoomManager:
     def members(self, room: str) -> list[str]:
         return sorted(self._room_connections.get(room, {}).values())
 
+    def online_count(self, room: str) -> int:
+        return len(self._room_connections.get(room, {}))
+
     def active_rooms(self) -> list[str]:
         return sorted(self._room_connections.keys())
+
+    def summaries(self) -> list[dict]:
+        result: list[dict] = []
+        for room in self.active_rooms():
+            members = self.members(room)
+            result.append(
+                {
+                    "name": room,
+                    "online_count": len(members),
+                    "members": members,
+                }
+            )
+        return result
+
+    def presence(self, room: str) -> dict:
+        members = self.members(room)
+        return {
+            "room": room,
+            "online_count": len(members),
+            "members": members,
+        }

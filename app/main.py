@@ -2,6 +2,8 @@ import json
 import logging
 import time
 import uuid
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
@@ -19,6 +21,16 @@ _MESSAGE_CONTENT_MAX_LEN = 500
 _HISTORY_LIMIT = 50
 
 _logger = logging.getLogger(__name__)
+
+BroadcastFn = Callable[..., Awaitable[None]]
+
+
+@dataclass
+class SendDeps:
+    text_filter: SensitiveWordFilter
+    limiter: RateLimiter
+    store: MessageStore
+    broadcast_fn: BroadcastFn
 
 
 def _log_ws_event(
@@ -77,6 +89,16 @@ def create_app() -> FastAPI:
     def healthz() -> dict[str, str]:
         return {"status": "ok"}
 
+    @app.get("/api/rooms")
+    def list_rooms() -> dict:
+        return {"rooms": room_manager.summaries()}
+
+    async def emit_presence(room: str) -> None:
+        await broadcast(
+            room,
+            {"type": "presence", "payload": room_manager.presence(room)},
+        )
+
     @app.websocket("/ws")
     async def ws_endpoint(websocket: WebSocket, room: str, user: str) -> None:
         await websocket.accept()
@@ -100,7 +122,14 @@ def create_app() -> FastAPI:
         room_manager.join(room, guest, conn_id)
         _log_ws_event("join", room=room, user=guest, result_code="ok")
         await websocket.send_json(
-            {"type": "join_ack", "payload": {"room": room, "user": guest}}
+            {
+                "type": "join_ack",
+                "payload": {
+                    "room": room,
+                    "user": guest,
+                    "presence": room_manager.presence(room),
+                },
+            }
         )
         await websocket.send_json(
             {
@@ -116,74 +145,24 @@ def create_app() -> FastAPI:
             {"type": "user_joined", "payload": {"room": room, "user": guest}},
             skip_conn=conn_id,
         )
+        await emit_presence(room)
         try:
             while True:
                 event = await websocket.receive_json()
                 if event.get("type") != "send_message":
                     continue
-                payload = event.get("payload", {})
-                content = str(payload.get("content", "")).strip()
-                content_len = len(content)
-                if not (
-                    _MESSAGE_CONTENT_MIN_LEN
-                    <= content_len
-                    <= _MESSAGE_CONTENT_MAX_LEN
-                ):
-                    _log_ws_event(
-                        "send",
-                        room=room,
-                        user=guest,
-                        result_code="invalid_content",
-                    )
-                    await websocket.send_json(
-                        {
-                            "type": "message_rejected",
-                            "payload": {"reason": "invalid_content"},
-                        }
-                    )
-                    continue
-                if text_filter.contains_banned_words(content):
-                    _log_ws_event(
-                        "send",
-                        room=room,
-                        user=guest,
-                        result_code="contains_banned_words",
-                    )
-                    await websocket.send_json(
-                        {
-                            "type": "message_rejected",
-                            "payload": {
-                                "reason": "contains_banned_words",
-                                "client_msg_id": payload.get("client_msg_id"),
-                            },
-                        }
-                    )
-                    continue
-                if not limiter.allow(conn_id, time.monotonic()):
-                    _log_ws_event(
-                        "send",
-                        room=room,
-                        user=guest,
-                        result_code="rate_limited",
-                    )
-                    await websocket.send_json(
-                        {
-                            "type": "message_rejected",
-                            "payload": {"reason": "rate_limited"},
-                        }
-                    )
-                    continue
-                msg = ChatMessage(
-                    message_id=uuid.uuid4().hex,
+                await handle_send_message(
+                    websocket,
                     room=room,
-                    user=guest,
-                    content=content,
-                    server_timestamp=now_iso(),
-                )
-                store.append(room, msg)
-                _log_ws_event("send", room=room, user=guest, result_code="ok")
-                await broadcast(
-                    room, {"type": "new_message", "payload": msg.model_dump()}
+                    guest=guest,
+                    conn_id=conn_id,
+                    event=event,
+                    deps=SendDeps(
+                        text_filter=text_filter,
+                        limiter=limiter,
+                        store=store,
+                        broadcast_fn=broadcast,
+                    ),
                 )
         except WebSocketDisconnect:
             pass
@@ -194,10 +173,67 @@ def create_app() -> FastAPI:
             sockets.pop(conn_id, None)
             socket_meta.pop(conn_id, None)
             await broadcast(
-                room, {"type": "user_left", "payload": {"room": room, "user": guest}}
+                room,
+                {"type": "user_left", "payload": {"room": room, "user": guest}},
             )
+            await emit_presence(room)
 
     return app
+
+
+async def handle_send_message(
+    websocket: WebSocket,
+    *,
+    room: str,
+    guest: str,
+    conn_id: str,
+    event: dict,
+    deps: SendDeps,
+) -> None:
+    payload = event.get("payload", {})
+    content = str(payload.get("content", "")).strip()
+    content_len = len(content)
+    if not (_MESSAGE_CONTENT_MIN_LEN <= content_len <= _MESSAGE_CONTENT_MAX_LEN):
+        _log_ws_event("send", room=room, user=guest, result_code="invalid_content")
+        await websocket.send_json(
+            {"type": "message_rejected", "payload": {"reason": "invalid_content"}}
+        )
+        return
+    if deps.text_filter.contains_banned_words(content):
+        _log_ws_event(
+            "send",
+            room=room,
+            user=guest,
+            result_code="contains_banned_words",
+        )
+        await websocket.send_json(
+            {
+                "type": "message_rejected",
+                "payload": {
+                    "reason": "contains_banned_words",
+                    "client_msg_id": payload.get("client_msg_id"),
+                },
+            }
+        )
+        return
+    if not deps.limiter.allow(conn_id, time.monotonic()):
+        _log_ws_event("send", room=room, user=guest, result_code="rate_limited")
+        await websocket.send_json(
+            {"type": "message_rejected", "payload": {"reason": "rate_limited"}}
+        )
+        return
+    msg = ChatMessage(
+        message_id=uuid.uuid4().hex,
+        room=room,
+        user=guest,
+        content=content,
+        server_timestamp=now_iso(),
+    )
+    deps.store.append(room, msg)
+    _log_ws_event("send", room=room, user=guest, result_code="ok")
+    await deps.broadcast_fn(
+        room, {"type": "new_message", "payload": msg.model_dump()}
+    )
 
 
 app = create_app()
