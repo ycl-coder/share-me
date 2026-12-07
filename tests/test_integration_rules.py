@@ -3,11 +3,7 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 from app.rate_limit import RateLimiter
-
-
-def drain_join_handshake(ws) -> None:
-    ws.receive_json()
-    ws.receive_json()
+from tests.ws_helpers import drain_join_handshake
 
 
 def test_invalid_room_rejected() -> None:
@@ -30,28 +26,81 @@ def test_cross_room_isolation() -> None:
                     "payload": {
                         "room": "a",
                         "user": "Guest-0001",
-                        "content": "hello",
+                        "content": "from-a",
                         "client_msg_id": "x1",
                     },
                 }
             )
-            event_a = wa.receive_json()
-            assert event_a["type"] == "new_message"
-            assert event_a["payload"]["content"] == "hello"
+            from_a = wa.receive_json()
+            assert from_a["type"] == "new_message"
+            assert from_a["payload"]["content"] == "from-a"
             wb.send_json(
                 {
                     "type": "send_message",
                     "payload": {
                         "room": "b",
                         "user": "Guest-0002",
-                        "content": "only-b",
+                        "content": "probe-after-a",
+                        "client_msg_id": "x1b",
+                    },
+                }
+            )
+            probe_b = wb.receive_json()
+            assert probe_b["type"] == "new_message"
+            assert probe_b["payload"]["content"] == "probe-after-a"
+            wb.send_json(
+                {
+                    "type": "send_message",
+                    "payload": {
+                        "room": "b",
+                        "user": "Guest-0002",
+                        "content": "from-b",
                         "client_msg_id": "x2",
                     },
                 }
             )
-            event_b = wb.receive_json()
-            assert event_b["type"] == "new_message"
-            assert event_b["payload"]["content"] == "only-b"
+            from_b = wb.receive_json()
+            assert from_b["type"] == "new_message"
+            assert from_b["payload"]["content"] == "from-b"
+            wa.send_json(
+                {
+                    "type": "send_message",
+                    "payload": {
+                        "room": "a",
+                        "user": "Guest-0001",
+                        "content": "probe-after-b",
+                        "client_msg_id": "x2a",
+                    },
+                }
+            )
+            probe_a = wa.receive_json()
+            assert probe_a["type"] == "new_message"
+            assert probe_a["payload"]["content"] == "probe-after-b"
+
+
+@pytest.mark.parametrize(
+    "content",
+    ["x", "x" * 500],
+    ids=["min_length_1", "max_length_500"],
+)
+def test_valid_content_boundary_accepted(content: str) -> None:
+    client = TestClient(create_app())
+    with client.websocket_connect("/ws?room=rules&user=Guest-0001") as ws:
+        drain_join_handshake(ws)
+        ws.send_json(
+            {
+                "type": "send_message",
+                "payload": {
+                    "room": "rules",
+                    "user": "Guest-0001",
+                    "content": content,
+                    "client_msg_id": "ok-content",
+                },
+            }
+        )
+        accepted = ws.receive_json()
+    assert accepted["type"] == "new_message"
+    assert accepted["payload"]["content"] == content
 
 
 @pytest.mark.parametrize(

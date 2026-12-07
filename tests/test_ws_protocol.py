@@ -1,11 +1,7 @@
 from fastapi.testclient import TestClient
 
 from app.main import create_app
-
-
-def drain_join_handshake(ws) -> None:
-    ws.receive_json()
-    ws.receive_json()
+from tests.ws_helpers import drain_join_handshake
 
 
 def test_ws_join_and_history() -> None:
