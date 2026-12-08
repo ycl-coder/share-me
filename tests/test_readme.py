@@ -7,3 +7,5 @@ def test_readme_has_run_and_test_instructions() -> None:
     assert "uvicorn app.main:app --host 0.0.0.0 --port 8000" in content
     assert "pytest -v" in content
     assert "Known Limitations" in content
+    assert "announcement" in content
+    assert "react" in content

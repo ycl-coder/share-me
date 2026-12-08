@@ -57,6 +57,10 @@ pytest -v
 - Client sends `send_message` with `type` and `payload`.
 - Server emits `join_ack`, `history`, `new_message`, `presence`, `user_joined`, `user_left`, `message_rejected`, `error`.
 - HTTP `GET /api/rooms` returns active rooms with online counts and members.
+- Client may send `react` with `kind=like|flower` and `target_user`.
+- Server emits `announcement` to all rooms for successful reactions (marquee only).
+- Server emits `react_rejected` with `reason` one of `invalid_kind`, `self_target`, `target_offline`, `rate_limited`.
+- Message safety uses dual-check banned words (`app/banned_words.txt` + frontend precheck).
 
 ## Known Limitations
 
