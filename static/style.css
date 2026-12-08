@@ -380,6 +380,13 @@ body[data-skin="ide"] {
   --accent: #007acc;
   --accent-strong: #0098ff;
   --font-sans: "IBM Plex Mono", ui-monospace, monospace;
+  background: var(--bg);
+}
+
+body[data-skin="ide"] #join-button,
+body[data-skin="ide"] #send-button,
+body[data-skin="ide"] .composer button {
+  color: #fff;
 }
 
 body[data-skin="ide"] .skin-chrome {
@@ -440,6 +447,30 @@ body[data-skin="word"] .message-list li {
   border-color: rgba(0, 0, 0, 0.08);
 }
 
-body[data-skin="word"] button {
+body[data-skin="word"] #join-button,
+body[data-skin="word"] #send-button,
+body[data-skin="word"] .composer button {
   color: #fff;
+}
+
+body[data-skin="ide"] input:focus,
+body[data-skin="word"] input:focus {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+body[data-skin="ide"] .room-item:hover,
+body[data-skin="ide"] .room-item.active,
+body[data-skin="word"] .room-item:hover,
+body[data-skin="word"] .room-item.active {
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+body[data-skin="ide"] .chip,
+body[data-skin="ide"] .online-count,
+body[data-skin="word"] .chip,
+body[data-skin="word"] .online-count {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
 }
