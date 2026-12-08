@@ -351,3 +351,95 @@ input:focus {
     min-height: 70vh;
   }
 }
+
+.skin-box {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.skin-box select {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+  padding: 0.7rem 0.85rem;
+}
+
+.skin-chrome {
+  display: none;
+}
+
+body[data-skin="ide"] {
+  --bg: #1e1e1e;
+  --bg-elevated: #252526;
+  --bg-soft: #2d2d30;
+  --line: rgba(255, 255, 255, 0.12);
+  --text: #d4d4d4;
+  --muted: #9d9d9d;
+  --accent: #007acc;
+  --accent-strong: #0098ff;
+  --font-sans: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+body[data-skin="ide"] .skin-chrome {
+  display: block;
+  border-bottom: 1px solid var(--line);
+  background: #333333;
+}
+
+body[data-skin="ide"] .skin-chrome-bar::before {
+  content: "chat.js — share-me";
+  display: block;
+  padding: 0.35rem 0.8rem;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+body[data-skin="ide"] .brand-mark::after {
+  content: " / workspace";
+}
+
+body[data-skin="word"] {
+  --bg: #f3f3f3;
+  --bg-elevated: #ffffff;
+  --bg-soft: #f7f7f7;
+  --line: rgba(0, 0, 0, 0.12);
+  --text: #1f1f1f;
+  --muted: #605e5c;
+  --accent: #2b579a;
+  --accent-strong: #1f3f70;
+  --danger: #c50f1f;
+  --system: #2b579a;
+  --font-sans: "Georgia", "Times New Roman", serif;
+  background: linear-gradient(180deg, #e8e8e8 0%, #f3f3f3 40%, #f8f8f8 100%);
+}
+
+body[data-skin="word"] .skin-chrome {
+  display: block;
+  border-bottom: 1px solid var(--line);
+  background: #f3f3f3;
+}
+
+body[data-skin="word"] .skin-chrome-bar::before {
+  content: "文件  开始  插入  审阅";
+  display: block;
+  padding: 0.4rem 0.9rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+}
+
+body[data-skin="word"] .chat-stage {
+  background: #fff;
+}
+
+body[data-skin="word"] .message-list li {
+  background: #fff;
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+body[data-skin="word"] button {
+  color: #fff;
+}
