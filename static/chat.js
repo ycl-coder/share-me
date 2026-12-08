@@ -13,11 +13,15 @@ const activeRoomTitle = document.getElementById("active-room-title");
 const SKIN_STORAGE_KEY = "shareme.skin";
 const ALLOWED_SKINS = new Set(["default", "ide", "word"]);
 const skinSelect = document.getElementById("skin-select");
+const mentionPopup = document.getElementById("mention-popup");
 
 let socket = null;
 let activeRoom = "";
 let activeUser = "";
 let bannedWords = new Set();
+let currentMembers = [];
+let mentionIndex = 0;
+let mentionCandidates = [];
 
 async function loadBannedWords() {
   try {
@@ -86,17 +90,137 @@ function appendChatMessage(user, content) {
   who.className = "who";
   who.textContent = user;
   const body = document.createElement("span");
-  body.textContent = content;
+  body.appendChild(highlightMentions(content));
   li.appendChild(who);
   li.appendChild(body);
   messageList.appendChild(li);
   messageList.scrollTop = messageList.scrollHeight;
 }
 
+function extractMentionQuery(value, caret) {
+  const before = value.slice(0, caret);
+  const match = before.match(/@([A-Za-z0-9_-]*)$/);
+  if (!match) {
+    return null;
+  }
+  return { query: match[1], start: caret - match[0].length };
+}
+
+function showMentionPopup(candidates) {
+  if (!mentionPopup) {
+    return;
+  }
+  mentionCandidates = candidates;
+  mentionPopup.innerHTML = "";
+  if (!candidates.length) {
+    mentionPopup.hidden = true;
+    return;
+  }
+  if (mentionIndex >= candidates.length) {
+    mentionIndex = 0;
+  }
+  candidates.forEach((name, idx) => {
+    const li = document.createElement("li");
+    li.textContent = name;
+    if (idx === mentionIndex) {
+      li.className = "active";
+    }
+    li.addEventListener("mousedown", (evt) => {
+      evt.preventDefault();
+      insertMention(name);
+    });
+    mentionPopup.appendChild(li);
+  });
+  mentionPopup.hidden = false;
+}
+
+function hideMentionPopup() {
+  if (!mentionPopup) {
+    return;
+  }
+  mentionPopup.hidden = true;
+  mentionCandidates = [];
+  mentionIndex = 0;
+}
+
+function insertMention(name) {
+  const caret = messageInput.selectionStart;
+  const info = extractMentionQuery(messageInput.value, caret);
+  if (!info) {
+    return;
+  }
+  const before = messageInput.value.slice(0, info.start);
+  const after = messageInput.value.slice(caret);
+  const token = `@${name} `;
+  messageInput.value = `${before}${token}${after}`;
+  const nextCaret = before.length + token.length;
+  messageInput.setSelectionRange(nextCaret, nextCaret);
+  hideMentionPopup();
+  messageInput.focus();
+}
+
+function highlightMentions(text) {
+  const frag = document.createDocumentFragment();
+  const re = /(@Guest-[A-Za-z0-9]{4})/g;
+  let last = 0;
+  let match;
+  while ((match = re.exec(text)) !== null) {
+    if (match.index > last) {
+      frag.appendChild(document.createTextNode(text.slice(last, match.index)));
+    }
+    const mark = document.createElement("span");
+    mark.className = "mention";
+    mark.textContent = match[1];
+    frag.appendChild(mark);
+    last = match.index + match[1].length;
+  }
+  if (last < text.length) {
+    frag.appendChild(document.createTextNode(text.slice(last)));
+  }
+  return frag;
+}
+
+function renderMentionCandidates() {
+  const caret = messageInput.selectionStart;
+  const info = extractMentionQuery(messageInput.value, caret);
+  if (!info) {
+    hideMentionPopup();
+    return;
+  }
+  const query = info.query.toLowerCase();
+  const candidates = currentMembers.filter((name) => {
+    if (name === activeUser) {
+      return false;
+    }
+    if (query === "") {
+      return true;
+    }
+    return name.toLowerCase().includes(query);
+  });
+  mentionIndex = 0;
+  showMentionPopup(candidates);
+}
+
+function isMentionPopupOpen() {
+  return mentionPopup && !mentionPopup.hidden && mentionCandidates.length > 0;
+}
+
+function acceptMentionSelection() {
+  if (!isMentionPopupOpen()) {
+    return false;
+  }
+  const name = mentionCandidates[mentionIndex];
+  if (name) {
+    insertMention(name);
+  }
+  return true;
+}
+
 function renderPresence(presence) {
   if (!presence) {
     return;
   }
+  currentMembers = [...(presence.members || [])];
   onlineCount.textContent = String(presence.online_count || 0);
   memberList.innerHTML = "";
   for (const member of presence.members || []) {
@@ -184,6 +308,8 @@ function connectRoom() {
     if (activeRoomTitle.textContent === room) {
       onlineCount.textContent = "0";
       memberList.innerHTML = "";
+      currentMembers = [];
+      hideMentionPopup();
     }
     refreshRooms();
   };
@@ -241,17 +367,21 @@ function sendMessage() {
     appendLine("消息被拒绝：contains_banned_words", "rejected");
     return;
   }
+  const mentionMatches = content.match(/@Guest-[A-Za-z0-9]{4}/g) || [];
+  const mentions = mentionMatches.map((m) => m.slice(1));
   const payload = {
     type: "send_message",
     payload: {
       room: activeRoom,
       user: activeUser,
       content,
+      mentions,
       client_msg_id: crypto.randomUUID(),
     },
   };
   socket.send(JSON.stringify(payload));
   messageInput.value = "";
+  hideMentionPopup();
 }
 
 if (skinSelect) {
@@ -263,7 +393,35 @@ applySkin(loadStoredSkin());
 
 joinButton.addEventListener("click", connectRoom);
 sendButton.addEventListener("click", sendMessage);
+messageInput.addEventListener("input", () => {
+  renderMentionCandidates();
+});
 messageInput.addEventListener("keydown", (evt) => {
+  if (isMentionPopupOpen()) {
+    if (evt.key === "ArrowDown") {
+      evt.preventDefault();
+      mentionIndex = (mentionIndex + 1) % mentionCandidates.length;
+      showMentionPopup(mentionCandidates);
+      return;
+    }
+    if (evt.key === "ArrowUp") {
+      evt.preventDefault();
+      mentionIndex =
+        (mentionIndex - 1 + mentionCandidates.length) % mentionCandidates.length;
+      showMentionPopup(mentionCandidates);
+      return;
+    }
+    if (evt.key === "Escape") {
+      evt.preventDefault();
+      hideMentionPopup();
+      return;
+    }
+    if (evt.key === "Enter" || evt.key === "Tab") {
+      evt.preventDefault();
+      acceptMentionSelection();
+      return;
+    }
+  }
   if (evt.key === "Enter") {
     sendMessage();
   }

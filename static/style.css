@@ -327,6 +327,46 @@ input:focus {
   flex-shrink: 0;
 }
 
+.composer-input-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.mention-popup {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 0.35rem);
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel, #1a1f2e);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  max-height: 12rem;
+  overflow: auto;
+  z-index: 20;
+}
+
+.mention-popup li {
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+.mention-popup li.active,
+.mention-popup li:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.message-list li .mention {
+  color: var(--accent, #7dd3fc);
+  font-weight: 500;
+}
+
 @keyframes rise {
   from {
     opacity: 0;

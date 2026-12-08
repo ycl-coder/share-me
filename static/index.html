@@ -73,7 +73,10 @@
         </div>
 
         <div class="composer">
-          <input id="message-input" placeholder="输入消息，Enter 发送" maxlength="500" />
+          <div class="composer-input-wrap">
+            <input id="message-input" placeholder="输入消息，Enter 发送" maxlength="500" />
+            <ul id="mention-popup" class="mention-popup" hidden></ul>
+          </div>
           <button id="send-button" type="button">发送</button>
         </div>
       </section>
