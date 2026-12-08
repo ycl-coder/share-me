@@ -11,3 +11,12 @@ def test_index_contains_room_and_message_sections() -> None:
     assert 'id="member-list"' in html
     assert 'id="online-count"' in html
     assert 'id="skin-select"' in html
+
+
+def test_chat_js_dual_check_precheck_before_send() -> None:
+    """Client mirrors banned-word list and blocks send before WebSocket payload."""
+    js = Path("static/chat.js").read_text(encoding="utf-8")
+    assert "loadBannedWords" in js
+    assert "containsBannedWords" in js
+    assert "contains_banned_words" in js
+    assert "activeUser" in js

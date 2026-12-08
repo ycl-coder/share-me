@@ -281,6 +281,15 @@ input:focus {
   font-size: 0.92rem;
 }
 
+.message-list li.mine {
+  align-self: flex-end;
+  background: rgba(46, 196, 168, 0.16);
+}
+
+.message-list li.theirs {
+  align-self: flex-start;
+}
+
 .message-list li.rejected,
 .message-list li.error {
   color: var(--danger);

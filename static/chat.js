@@ -17,6 +17,32 @@ const skinSelect = document.getElementById("skin-select");
 let socket = null;
 let activeRoom = "";
 let activeUser = "";
+let bannedWords = new Set();
+
+async function loadBannedWords() {
+  try {
+    const res = await fetch("/static/banned_words.txt");
+    const text = await res.text();
+    bannedWords = new Set(
+      text
+        .split(/\r?\n/)
+        .map((w) => w.trim().toLowerCase())
+        .filter((w) => w && !w.startsWith("#"))
+    );
+  } catch (_err) {
+    bannedWords = new Set();
+  }
+}
+
+function containsBannedWords(content) {
+  const normalized = content.trim().toLowerCase();
+  for (const word of bannedWords) {
+    if (normalized.includes(word)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 function normalizeSkin(value) {
   return ALLOWED_SKINS.has(value) ? value : "default";
@@ -55,6 +81,7 @@ function appendLine(text, className = "") {
 
 function appendChatMessage(user, content) {
   const li = document.createElement("li");
+  li.className = user === activeUser ? "mine" : "theirs";
   const who = document.createElement("span");
   who.className = "who";
   who.textContent = user;
@@ -210,6 +237,10 @@ function sendMessage() {
   if (!socket || socket.readyState !== WebSocket.OPEN || !content) {
     return;
   }
+  if (containsBannedWords(content)) {
+    appendLine("消息被拒绝：contains_banned_words", "rejected");
+    return;
+  }
   const payload = {
     type: "send_message",
     payload: {
@@ -245,3 +276,4 @@ roomNameInput.addEventListener("keydown", (evt) => {
 
 refreshRooms();
 setInterval(refreshRooms, 3000);
+loadBannedWords();
