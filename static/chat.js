@@ -94,6 +94,14 @@ function connectRoom() {
     statusText.textContent = "请先填写房间名";
     return;
   }
+  if (
+    room === activeRoom &&
+    socket &&
+    socket.readyState === WebSocket.OPEN
+  ) {
+    statusText.textContent = "已在该房间";
+    return;
+  }
   activeRoom = room;
   activeRoomTitle.textContent = room;
   if (socket) {
