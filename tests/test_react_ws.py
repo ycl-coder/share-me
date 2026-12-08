@@ -57,3 +57,46 @@ def test_react_offline_rejected() -> None:
         event = wa.receive_json()
     assert event["type"] == "react_rejected"
     assert event["payload"]["reason"] == "target_offline"
+
+
+def test_react_invalid_kind_rejected() -> None:
+    client = TestClient(create_app())
+    with client.websocket_connect("/ws?room=a&user=u1") as wa:
+        _join(wa)
+        with client.websocket_connect("/ws?room=b&user=u2") as wb:
+            user_b = _join(wb)
+            wa.send_json(
+                {
+                    "type": "react",
+                    "payload": {"kind": "poke", "target_user": user_b},
+                }
+            )
+            event = wa.receive_json()
+    assert event["type"] == "react_rejected"
+    assert event["payload"]["reason"] == "invalid_kind"
+
+
+def test_react_rate_limited() -> None:
+    client = TestClient(create_app())
+    with client.websocket_connect("/ws?room=a&user=u1") as wa:
+        _join(wa)
+        with client.websocket_connect("/ws?room=b&user=u2") as wb:
+            user_b = _join(wb)
+            for _ in range(2):
+                wa.send_json(
+                    {
+                        "type": "react",
+                        "payload": {"kind": "like", "target_user": user_b},
+                    }
+                )
+                assert wa.receive_json()["type"] == "announcement"
+                assert wb.receive_json()["type"] == "announcement"
+            wa.send_json(
+                {
+                    "type": "react",
+                    "payload": {"kind": "like", "target_user": user_b},
+                }
+            )
+            event = wa.receive_json()
+    assert event["type"] == "react_rejected"
+    assert event["payload"]["reason"] == "rate_limited"

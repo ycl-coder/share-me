@@ -24,6 +24,7 @@ let bannedWords = new Set();
 let currentMembers = [];
 let mentionIndex = 0;
 let mentionCandidates = [];
+let lastMentionFilterKey = "";
 
 const BASE_TITLE = document.title;
 let titleFlashTimer = null;
@@ -152,7 +153,7 @@ function showMentionPopup(candidates) {
     return;
   }
   if (mentionIndex >= candidates.length) {
-    mentionIndex = 0;
+    mentionIndex = candidates.length > 0 ? candidates.length - 1 : 0;
   }
   candidates.forEach((name, idx) => {
     const li = document.createElement("li");
@@ -176,6 +177,7 @@ function hideMentionPopup() {
   mentionPopup.hidden = true;
   mentionCandidates = [];
   mentionIndex = 0;
+  lastMentionFilterKey = "";
 }
 
 function insertMention(name) {
@@ -232,7 +234,11 @@ function renderMentionCandidates() {
     }
     return name.toLowerCase().includes(query);
   });
-  mentionIndex = 0;
+  const filterKey = `${query}\0${candidates.join("\0")}`;
+  if (filterKey !== lastMentionFilterKey) {
+    mentionIndex = 0;
+    lastMentionFilterKey = filterKey;
+  }
   showMentionPopup(candidates);
 }
 
@@ -455,11 +461,18 @@ function handleSocketEvent(data) {
     return;
   }
   if (data.type === "announcement") {
-    enqueueAnnouncement(data.payload.text);
+    const payload = data.payload;
+    if (payload && typeof payload === "object" && typeof payload.text === "string") {
+      enqueueAnnouncement(payload.text);
+    }
     return;
   }
   if (data.type === "react_rejected") {
-    appendLine(`互动被拒绝：${data.payload.reason}`, "rejected");
+    const payload = data.payload;
+    if (payload && typeof payload === "object" && typeof payload.reason === "string") {
+      appendLine(`互动被拒绝：${payload.reason}`, "rejected");
+    }
+    return;
   }
 }
 
