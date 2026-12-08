@@ -24,3 +24,12 @@ def test_tab_title_flash_hooks_exist() -> None:
     assert "visibilitychange" in js
     assert "有新消息" in js
     assert "document.hidden" in js
+
+
+def test_reaction_and_marquee_hooks_exist() -> None:
+    html = Path("static/index.html").read_text(encoding="utf-8")
+    js = Path("static/chat.js").read_text(encoding="utf-8")
+    assert 'id="announcement-marquee"' in html
+    assert 'data-kind="like"' in js or "flower" in js
+    assert '"type": "react"' in js or 'type: "react"' in js or "type: 'react'" in js
+    assert "announcement" in js

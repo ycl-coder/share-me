@@ -14,6 +14,8 @@ const SKIN_STORAGE_KEY = "shareme.skin";
 const ALLOWED_SKINS = new Set(["default", "ide", "word"]);
 const skinSelect = document.getElementById("skin-select");
 const mentionPopup = document.getElementById("mention-popup");
+const announcementMarquee = document.getElementById("announcement-marquee");
+const announcementText = document.getElementById("announcement-text");
 
 let socket = null;
 let activeRoom = "";
@@ -25,6 +27,8 @@ let mentionCandidates = [];
 
 const BASE_TITLE = document.title;
 let titleFlashTimer = null;
+const announcementQueue = [];
+let announcementBusy = false;
 
 function startTitleFlash() {
   if (!document.hidden) {
@@ -247,6 +251,43 @@ function acceptMentionSelection() {
   return true;
 }
 
+function sendReact(kind, targetUser) {
+  if (!socket || socket.readyState !== WebSocket.OPEN) {
+    return;
+  }
+  socket.send(
+    JSON.stringify({
+      type: "react",
+      payload: { kind, target_user: targetUser },
+    })
+  );
+}
+
+function enqueueAnnouncement(text) {
+  announcementQueue.push(text);
+  pumpAnnouncement();
+}
+
+function pumpAnnouncement() {
+  if (announcementBusy || !announcementQueue.length || !announcementMarquee) {
+    return;
+  }
+  announcementBusy = true;
+  const text = announcementQueue.shift();
+  if (announcementText) {
+    announcementText.textContent = text;
+  }
+  announcementMarquee.hidden = false;
+  announcementMarquee.classList.remove("run");
+  void announcementMarquee.offsetWidth;
+  announcementMarquee.classList.add("run");
+  setTimeout(() => {
+    announcementMarquee.hidden = true;
+    announcementBusy = false;
+    pumpAnnouncement();
+  }, 4000);
+}
+
 function renderPresence(presence) {
   if (!presence) {
     return;
@@ -256,7 +297,29 @@ function renderPresence(presence) {
   memberList.innerHTML = "";
   for (const member of presence.members || []) {
     const li = document.createElement("li");
-    li.textContent = member;
+    const name = document.createElement("span");
+    name.className = "member-name";
+    name.textContent = member;
+    li.appendChild(name);
+    if (member !== activeUser) {
+      const actions = document.createElement("span");
+      actions.className = "member-actions";
+      const likeBtn = document.createElement("button");
+      likeBtn.type = "button";
+      likeBtn.className = "react-btn";
+      likeBtn.dataset.kind = "like";
+      likeBtn.textContent = "赞";
+      likeBtn.addEventListener("click", () => sendReact("like", member));
+      const flowerBtn = document.createElement("button");
+      flowerBtn.type = "button";
+      flowerBtn.className = "react-btn";
+      flowerBtn.dataset.kind = "flower";
+      flowerBtn.textContent = "花";
+      flowerBtn.addEventListener("click", () => sendReact("flower", member));
+      actions.appendChild(likeBtn);
+      actions.appendChild(flowerBtn);
+      li.appendChild(actions);
+    }
     memberList.appendChild(li);
   }
 }
@@ -389,6 +452,14 @@ function handleSocketEvent(data) {
   if (data.type === "presence") {
     renderPresence(data.payload);
     refreshRooms();
+    return;
+  }
+  if (data.type === "announcement") {
+    enqueueAnnouncement(data.payload.text);
+    return;
+  }
+  if (data.type === "react_rejected") {
+    appendLine(`互动被拒绝：${data.payload.reason}`, "rejected");
   }
 }
 

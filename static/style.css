@@ -212,9 +212,51 @@ input:focus {
 .chat-stage {
   display: grid;
   grid-template-rows: auto 1fr auto;
+  position: relative;
   min-height: calc(100vh - 2rem);
   height: calc(100vh - 2rem);
   overflow: hidden;
+}
+
+.announcement-marquee {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 12;
+  overflow: hidden;
+  height: 2rem;
+  background: linear-gradient(
+    90deg,
+    rgba(46, 196, 168, 0.22),
+    rgba(124, 108, 255, 0.18)
+  );
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.announcement-marquee #announcement-text {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  white-space: nowrap;
+  transform: translateY(-50%);
+  font-size: 0.88rem;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.announcement-marquee.run #announcement-text {
+  animation: marquee-run 4s linear forwards;
+}
+
+@keyframes marquee-run {
+  from {
+    transform: translateY(-50%) translateX(0);
+  }
+  to {
+    transform: translateY(-50%) translateX(calc(-100% - 100vw));
+  }
 }
 
 .chat-top {
@@ -311,11 +353,44 @@ input:focus {
 }
 
 .member-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
   padding: 0.45rem 0.55rem;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.04);
   font-family: var(--font-mono);
   font-size: 0.82rem;
+}
+
+.member-list li .member-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.member-list .member-actions {
+  display: flex;
+  gap: 0.2rem;
+  flex-shrink: 0;
+}
+
+.member-list .react-btn {
+  padding: 0.15rem 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.member-list .react-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .composer {
