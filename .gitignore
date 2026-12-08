@@ -4,4 +4,4 @@ __pycache__/
 .venv/
 venv/
 .idea/
-docs
+.superpowers/
