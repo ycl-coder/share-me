@@ -21,6 +21,15 @@
           <p class="brand-copy">匿名进入公开房间，实时聊天。</p>
         </header>
 
+        <section class="skin-box" aria-label="界面皮肤">
+          <label for="skin-select">界面皮肤</label>
+          <select id="skin-select">
+            <option value="default">默认</option>
+            <option value="ide">IDE 伪装</option>
+            <option value="word">Word 伪装</option>
+          </select>
+        </section>
+
         <section class="join-box" aria-label="加入房间">
           <label for="room-name">房间名</label>
           <div class="join-row">
@@ -41,6 +50,9 @@
       </aside>
 
       <section class="chat-stage">
+        <div class="skin-chrome" aria-hidden="true">
+          <div class="skin-chrome-bar"></div>
+        </div>
         <header class="chat-top">
           <div>
             <p class="eyebrow">当前房间</p>

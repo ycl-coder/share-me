@@ -10,3 +10,4 @@ def test_index_contains_room_and_message_sections() -> None:
     assert 'id="room-list"' in html
     assert 'id="member-list"' in html
     assert 'id="online-count"' in html
+    assert 'id="skin-select"' in html

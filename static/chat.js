@@ -10,10 +10,38 @@ const roomTotal = document.getElementById("room-total");
 const memberList = document.getElementById("member-list");
 const onlineCount = document.getElementById("online-count");
 const activeRoomTitle = document.getElementById("active-room-title");
+const SKIN_STORAGE_KEY = "shareme.skin";
+const ALLOWED_SKINS = new Set(["default", "ide", "word"]);
+const skinSelect = document.getElementById("skin-select");
 
 let socket = null;
 let activeRoom = "";
 let activeUser = "";
+
+function normalizeSkin(value) {
+  return ALLOWED_SKINS.has(value) ? value : "default";
+}
+
+function applySkin(skinId) {
+  const skin = normalizeSkin(skinId);
+  document.body.dataset.skin = skin;
+  if (skinSelect) {
+    skinSelect.value = skin;
+  }
+  try {
+    localStorage.setItem(SKIN_STORAGE_KEY, skin);
+  } catch (_err) {
+    // Ignore persistence failures; keep session skin.
+  }
+}
+
+function loadStoredSkin() {
+  try {
+    return normalizeSkin(localStorage.getItem(SKIN_STORAGE_KEY) || "default");
+  } catch (_err) {
+    return "default";
+  }
+}
 
 function appendLine(text, className = "") {
   const li = document.createElement("li");
@@ -194,6 +222,13 @@ function sendMessage() {
   socket.send(JSON.stringify(payload));
   messageInput.value = "";
 }
+
+if (skinSelect) {
+  skinSelect.addEventListener("change", () => {
+    applySkin(skinSelect.value);
+  });
+}
+applySkin(loadStoredSkin());
 
 joinButton.addEventListener("click", connectRoom);
 sendButton.addEventListener("click", sendMessage);
