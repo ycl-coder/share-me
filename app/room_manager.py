@@ -46,3 +46,19 @@ class RoomManager:
             "online_count": len(members),
             "members": members,
         }
+
+    def is_user_online(self, user: str) -> bool:
+        for room_map in self._room_connections.values():
+            if user in room_map.values():
+                return True
+        return False
+
+    def normalize_mentions(self, room: str, mentions: list[str]) -> list[str]:
+        online = set(self.members(room))
+        result: list[str] = []
+        seen: set[str] = set()
+        for name in mentions:
+            if name in online and name not in seen:
+                seen.add(name)
+                result.append(name)
+        return result

@@ -30,6 +30,7 @@ class SendDeps:
     text_filter: SensitiveWordFilter
     limiter: RateLimiter
     store: MessageStore
+    room_manager: RoomManager
     broadcast_fn: BroadcastFn
 
 
@@ -162,6 +163,7 @@ def create_app() -> FastAPI:
                         text_filter=text_filter,
                         limiter=limiter,
                         store=store,
+                        room_manager=room_manager,
                         broadcast_fn=broadcast,
                     ),
                 )
@@ -223,12 +225,18 @@ async def handle_send_message(
             {"type": "message_rejected", "payload": {"reason": "rate_limited"}}
         )
         return
+    raw_mentions = payload.get("mentions", [])
+    if not isinstance(raw_mentions, list):
+        raw_mentions = []
+    mention_names = [str(name) for name in raw_mentions]
+    normalized = deps.room_manager.normalize_mentions(room, mention_names)
     msg = ChatMessage(
         message_id=uuid.uuid4().hex,
         room=room,
         user=guest,
         content=content,
         server_timestamp=now_iso(),
+        mentions=normalized,
     )
     deps.store.append(room, msg)
     _log_ws_event("send", room=room, user=guest, result_code="ok")

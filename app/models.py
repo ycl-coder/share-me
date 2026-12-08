@@ -19,6 +19,7 @@ class ChatMessage(BaseModel):
     user: str
     content: str = Field(min_length=1, max_length=500)
     server_timestamp: str
+    mentions: list[str] = Field(default_factory=list)
 
 
 def validate_room_name(room: str) -> bool:
