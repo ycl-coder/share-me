@@ -26,11 +26,25 @@ pip install -r requirements.txt
 
 ## Run
 
+Foreground (dev):
+
 ```bash
 uvicorn app.main:app --reload
 ```
 
-Open `http://127.0.0.1:8000`.
+Server / background (bind all interfaces):
+
+```bash
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+Example with nohup:
+
+```bash
+nohup uvicorn app.main:app --host 0.0.0.0 --port 8000 > chatroom.log 2>&1 &
+```
+
+Open `http://127.0.0.1:8000` or `http://<server-ip>:8000`.
 
 ## Test
 
