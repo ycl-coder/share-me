@@ -389,6 +389,11 @@ body[data-skin="ide"] .composer button {
   color: #fff;
 }
 
+body[data-skin="ide"] .chat-stage,
+body[data-skin="word"] .chat-stage {
+  grid-template-rows: auto auto 1fr auto;
+}
+
 body[data-skin="ide"] .skin-chrome {
   display: block;
   border-bottom: 1px solid var(--line);
