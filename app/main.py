@@ -59,7 +59,8 @@ def create_app() -> FastAPI:
 
     room_manager = RoomManager()
     store = MessageStore(limit=_HISTORY_LIMIT)
-    text_filter = SensitiveWordFilter({"badword"})
+    words_path = Path(__file__).resolve().parent / "banned_words.txt"
+    text_filter = SensitiveWordFilter.from_file(words_path)
     limiter = RateLimiter(max_events=3, window_seconds=1.0)
     sockets: dict[str, WebSocket] = {}
     socket_meta: dict[str, tuple[str, str]] = {}

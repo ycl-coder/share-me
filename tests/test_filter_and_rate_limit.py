@@ -1,5 +1,16 @@
-from app.filter import SensitiveWordFilter
+from pathlib import Path
+
+from app.filter import SensitiveWordFilter, load_banned_words
 from app.rate_limit import RateLimiter
+
+
+def test_load_banned_words_from_file(tmp_path: Path) -> None:
+    path = tmp_path / "words.txt"
+    path.write_text("badword\nSpamLink\n\nabuse\n", encoding="utf-8")
+    words = load_banned_words(path)
+    assert words == {"badword", "spamlink", "abuse"}
+    checker = SensitiveWordFilter.from_file(path)
+    assert checker.contains_banned_words("click SPAMLINK now")
 
 
 def test_sensitive_word_filter_case_insensitive() -> None:
