@@ -17,3 +17,10 @@ def test_mention_ui_hooks_exist() -> None:
     assert "mention-popup" in js
     assert "renderMentionCandidates" in js or "showMentionPopup" in js
     assert "highlightMentions" in js or "mention" in js
+
+
+def test_tab_title_flash_hooks_exist() -> None:
+    js = Path("static/chat.js").read_text(encoding="utf-8")
+    assert "visibilitychange" in js
+    assert "有新消息" in js
+    assert "document.hidden" in js

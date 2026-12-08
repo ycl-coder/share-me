@@ -23,6 +23,37 @@ let currentMembers = [];
 let mentionIndex = 0;
 let mentionCandidates = [];
 
+const BASE_TITLE = document.title;
+let titleFlashTimer = null;
+
+function startTitleFlash() {
+  if (!document.hidden) {
+    return;
+  }
+  if (titleFlashTimer) {
+    return;
+  }
+  let on = false;
+  titleFlashTimer = setInterval(() => {
+    on = !on;
+    document.title = on ? `(有新消息) ${BASE_TITLE}` : BASE_TITLE;
+  }, 1000);
+}
+
+function stopTitleFlash() {
+  if (titleFlashTimer) {
+    clearInterval(titleFlashTimer);
+    titleFlashTimer = null;
+  }
+  document.title = BASE_TITLE;
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    stopTitleFlash();
+  }
+});
+
 async function loadBannedWords() {
   try {
     const res = await fetch("/static/banned_words.txt");
@@ -332,6 +363,9 @@ function handleSocketEvent(data) {
   }
   if (data.type === "new_message") {
     appendChatMessage(data.payload.user, data.payload.content);
+    if (data.payload.user !== activeUser) {
+      startTitleFlash();
+    }
     return;
   }
   if (data.type === "message_rejected") {
